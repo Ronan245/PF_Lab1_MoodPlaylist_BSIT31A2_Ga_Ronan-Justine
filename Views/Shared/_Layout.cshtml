@@ -1,62 +1,125 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MoodPlaylistGenerator</title>
     <script type="importmap"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" 
+          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/MoodPlaylistGenerator.styles.css" asp-append-version="true" />
+    
+    <!-- Immediate theme detection to prevent flash -->
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MoodPlaylistGenerator</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-light fixed-top" id="mainNavbar">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-music me-2"></i>
+                    <span class="fw-bold">MoodTunes</span>
+                </a>
+                
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                        aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="fas fa-home me-1"></i>Home
+                            </a>
                         </li>
                         @if (User.Identity!.IsAuthenticated)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Songs" asp-action="Index">My Songs</a>
+                                <a class="nav-link" asp-controller="Home" asp-action="Dashboard">
+                                    <i class="fas fa-chart-line me-1"></i>Dashboard
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Playlists" asp-action="Index">My Playlists</a>
+                                <a class="nav-link" asp-controller="Song" asp-action="Index">
+                                    <i class="fas fa-compact-disc me-1"></i>My Songs
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Playlists" asp-action="Generate">Generate Playlist</a>
+                                <a class="nav-link" asp-controller="Playlist" asp-action="Index">
+                                    <i class="fas fa-list-music me-1"></i>Playlists
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link btn-generate-nav" asp-controller="Playlist" asp-action="Create">
+                                    <i class="fas fa-plus me-1"></i>Create Playlist
+                                </a>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav">
+                    
+                    <ul class="navbar-nav ms-auto">
+                        <!-- Theme Toggle -->
+                        <li class="nav-item me-2">
+                            <button class="btn btn-outline-secondary btn-sm theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode">
+                                <i class="fas fa-sun" id="themeIcon"></i>
+                            </button>
+                        </li>
                         @if (User.Identity!.IsAuthenticated)
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
-                                    @User.Identity.Name
+                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" 
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <div class="avatar-circle me-2">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <span>@User.Identity.Name</span>
                                 </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#">Profile</a></li>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                                    <li>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="fas fa-user-circle me-2"></i>Profile
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="fas fa-cog me-2"></i>Settings
+                                        </a>
+                                    </li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Logout</a></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Login</a>
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                    <i class="fas fa-sign-in-alt me-1"></i>Login
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Register</a>
+                                <a class="btn btn-primary ms-2" asp-controller="Account" asp-action="Register">
+                                    <i class="fas fa-user-plus me-1"></i>Get Started
+                                </a>
                             </li>
                         }
                     </ul>
@@ -64,6 +127,38 @@
             </div>
         </nav>
     </header>
+    @if (User.Identity!.IsAuthenticated)
+    {
+        <!-- Quick Access Sidebar -->
+        <div class="quick-sidebar" id="quickSidebar">
+            <button class="sidebar-toggle" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="sidebar-content">
+                <div class="sidebar-header">
+                    <h6 class="fw-bold text-white mb-0">Quick Access</h6>
+                </div>
+                <div class="sidebar-menu">
+                    <a href="/Home/Dashboard" class="sidebar-item" data-tooltip="Dashboard">
+                        <i class="fas fa-chart-line"></i>
+                    </a>
+                    <a href="/Song/Create" class="sidebar-item" data-tooltip="Add Song">
+                        <i class="fas fa-plus"></i>
+                    </a>
+                    <a href="/Playlist/Create" class="sidebar-item" data-tooltip="Create Playlist">
+                        <i class="fas fa-magic"></i>
+                    </a>
+                    <a href="/Song" class="sidebar-item" data-tooltip="My Songs">
+                        <i class="fas fa-compact-disc"></i>
+                    </a>
+                    <a href="/Playlist" class="sidebar-item" data-tooltip="My Playlists">
+                        <i class="fas fa-list-music"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+    
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
@@ -76,7 +171,11 @@
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" 
+            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" 
+            integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

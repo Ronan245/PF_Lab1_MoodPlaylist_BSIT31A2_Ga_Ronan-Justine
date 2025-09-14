@@ -1,47 +1,56 @@
 using System.ComponentModel.DataAnnotations;
-using MoodPlaylistGenerator.Models;
+using MoodPlaylistGenerator.Data.Entities;
 
 namespace MoodPlaylistGenerator.ViewModels
 {
-    public class GeneratePlaylistViewModel
+    public class CreatePlaylistViewModel
     {
         [Required]
-        [Display(Name = "Select Mood")]
-        public int SelectedMoodId { get; set; }
+        [StringLength(200)]
+        [Display(Name = "Playlist Name")]
+        public string Name { get; set; } = string.Empty;
 
-        [Range(1, 50, ErrorMessage = "Song count must be between 1 and 50")]
-        [Display(Name = "Number of Songs")]
-        public int SongCount { get; set; } = 10;
+        [StringLength(500)]
+        public string? Description { get; set; }
 
-        [StringLength(100)]
-        [Display(Name = "Playlist Name (Optional)")]
-        public string? PlaylistName { get; set; }
+        [Required]
+        [Display(Name = "Mood")]
+        public int MoodId { get; set; }
 
         public List<Mood> AvailableMoods { get; set; } = new();
-        public Dictionary<int, int> MoodSongCounts { get; set; } = new();
     }
 
-    public class PlaylistDetailViewModel
+    public class EditPlaylistViewModel
+    {
+        public int Id { get; set; }
+
+        [Required]
+        [StringLength(200)]
+        [Display(Name = "Playlist Name")]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(500)]
+        public string? Description { get; set; }
+
+        [Required]
+        [Display(Name = "Mood")]
+        public int MoodId { get; set; }
+
+        public List<Mood> AvailableMoods { get; set; } = new();
+    }
+
+    public class PlaylistDetailsViewModel
     {
         public Playlist Playlist { get; set; } = null!;
-        public List<PlaylistSong> Songs { get; set; } = new();
-        public bool CanEdit { get; set; } = true;
+        public List<Song> AvailableSongs { get; set; } = new();
+        public int? SongToAdd { get; set; }
     }
 
     public class PlaylistListViewModel
     {
         public List<Playlist> Playlists { get; set; } = new();
         public List<Mood> Moods { get; set; } = new();
-        public int? FilterMoodId { get; set; }
-    }
-
-    public class EditPlaylistNameViewModel
-    {
-        public int PlaylistId { get; set; }
-
-        [Required]
-        [StringLength(100)]
-        [Display(Name = "Playlist Name")]
-        public string Name { get; set; } = string.Empty;
+        public int? FilterByMood { get; set; }
+        public string? SearchTerm { get; set; }
     }
 }

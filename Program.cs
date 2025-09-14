@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using MoodPlaylistGenerator.Data;
+using MoodPlaylistGenerator.Services.Interfaces;
+using MoodPlaylistGenerator.Services.Implementations;
 using MoodPlaylistGenerator.Services;
+using MoodPlaylistGenerator.Middleware;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,9 +16,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=MoodPlaylist.db"));
 
 // Add services
-builder.Services.AddScoped<AuthService>();
+// OPTION 1: Use SQLite implementation (Code-First with Entity Framework)
+builder.Services.AddScoped<IAuthService, SQLiteAuthService>();
+
+// OPTION 2: Use In-Memory implementation (List-based for learning/testing)
+// Uncomment the line below and comment out the line above to switch
+// builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
+
 builder.Services.AddScoped<SongService>();
 builder.Services.AddScoped<PlaylistService>();
+builder.Services.AddScoped<MoodService>();
 
 // Add authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -41,6 +51,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseMiddleware<ValidateUserMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -50,5 +61,11 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Seed the database on startup
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await DbSeeder.SeedAsync(context);
+}
 
 app.Run();

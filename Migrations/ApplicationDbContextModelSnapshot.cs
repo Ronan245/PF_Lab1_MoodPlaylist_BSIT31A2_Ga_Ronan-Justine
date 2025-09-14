@@ -17,7 +17,7 @@ namespace MoodPlaylistGenerator.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.9");
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Mood", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Mood", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -25,14 +25,16 @@ namespace MoodPlaylistGenerator.Migrations
 
                     b.Property<string>("Color")
                         .IsRequired()
+                        .HasMaxLength(7)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
-                        .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -84,13 +86,17 @@ namespace MoodPlaylistGenerator.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Playlist", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Playlist", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("GeneratedAt")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("MoodId")
@@ -98,6 +104,7 @@ namespace MoodPlaylistGenerator.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UserId")
@@ -112,7 +119,7 @@ namespace MoodPlaylistGenerator.Migrations
                     b.ToTable("Playlists");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.PlaylistSong", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.PlaylistSong", b =>
                 {
                     b.Property<int>("PlaylistId")
                         .HasColumnType("INTEGER");
@@ -120,7 +127,7 @@ namespace MoodPlaylistGenerator.Migrations
                     b.Property<int>("SongId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Position")
+                    b.Property<int>("Order")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("PlaylistId", "SongId");
@@ -130,14 +137,19 @@ namespace MoodPlaylistGenerator.Migrations
                     b.ToTable("PlaylistSongs");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Song", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Song", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Album")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Artist")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -145,13 +157,17 @@ namespace MoodPlaylistGenerator.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Year")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("YouTubeUrl")
-                        .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -161,7 +177,7 @@ namespace MoodPlaylistGenerator.Migrations
                     b.ToTable("Songs");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.SongMood", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.SongMood", b =>
                 {
                     b.Property<int>("SongId")
                         .HasColumnType("INTEGER");
@@ -176,7 +192,7 @@ namespace MoodPlaylistGenerator.Migrations
                     b.ToTable("SongMoods");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.User", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -211,15 +227,15 @@ namespace MoodPlaylistGenerator.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Playlist", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Playlist", b =>
                 {
-                    b.HasOne("MoodPlaylistGenerator.Models.Mood", "Mood")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.Mood", "Mood")
                         .WithMany("Playlists")
                         .HasForeignKey("MoodId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MoodPlaylistGenerator.Models.User", "User")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.User", "User")
                         .WithMany("Playlists")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -230,15 +246,15 @@ namespace MoodPlaylistGenerator.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.PlaylistSong", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.PlaylistSong", b =>
                 {
-                    b.HasOne("MoodPlaylistGenerator.Models.Playlist", "Playlist")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.Playlist", "Playlist")
                         .WithMany("PlaylistSongs")
                         .HasForeignKey("PlaylistId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MoodPlaylistGenerator.Models.Song", "Song")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.Song", "Song")
                         .WithMany("PlaylistSongs")
                         .HasForeignKey("SongId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -249,9 +265,9 @@ namespace MoodPlaylistGenerator.Migrations
                     b.Navigation("Song");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Song", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Song", b =>
                 {
-                    b.HasOne("MoodPlaylistGenerator.Models.User", "User")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.User", "User")
                         .WithMany("Songs")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -260,15 +276,15 @@ namespace MoodPlaylistGenerator.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.SongMood", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.SongMood", b =>
                 {
-                    b.HasOne("MoodPlaylistGenerator.Models.Mood", "Mood")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.Mood", "Mood")
                         .WithMany("SongMoods")
                         .HasForeignKey("MoodId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MoodPlaylistGenerator.Models.Song", "Song")
+                    b.HasOne("MoodPlaylistGenerator.Data.Entities.Song", "Song")
                         .WithMany("SongMoods")
                         .HasForeignKey("SongId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -279,26 +295,26 @@ namespace MoodPlaylistGenerator.Migrations
                     b.Navigation("Song");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Mood", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Mood", b =>
                 {
                     b.Navigation("Playlists");
 
                     b.Navigation("SongMoods");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Playlist", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Playlist", b =>
                 {
                     b.Navigation("PlaylistSongs");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.Song", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.Song", b =>
                 {
                     b.Navigation("PlaylistSongs");
 
                     b.Navigation("SongMoods");
                 });
 
-            modelBuilder.Entity("MoodPlaylistGenerator.Models.User", b =>
+            modelBuilder.Entity("MoodPlaylistGenerator.Data.Entities.User", b =>
                 {
                     b.Navigation("Playlists");
 

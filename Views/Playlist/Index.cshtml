@@ -1,0 +1,145 @@
+@model MoodPlaylistGenerator.ViewModels.PlaylistListViewModel
+@{
+    ViewData["Title"] = "My Playlists";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-list-music me-2"></i>My Playlists</h2>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Create Playlist
+    </a>
+</div>
+
+<!-- Search and Filter -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form asp-action="Index" method="get" class="d-flex">
+            <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control me-2" placeholder="Search playlists...">
+            <input type="hidden" name="filterByMood" value="@Model.FilterByMood">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="fas fa-search"></i>
+            </button>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <form asp-action="Index" method="get">
+            <div class="input-group">
+                <select name="filterByMood" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Moods</option>
+                    @foreach (var mood in Model.Moods)
+                    {
+                        <option value="@mood.Id" selected="@(Model.FilterByMood == mood.Id)">@mood.Name</option>
+                    }
+                </select>
+                <input type="hidden" name="searchTerm" value="@Model.SearchTerm">
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Playlists.Any())
+{
+    <div class="row">
+        @foreach (var playlist in Model.Playlists)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 playlist-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">@playlist.Name</h6>
+                        <span class="badge bg-@(playlist.Mood.Name.ToLower() == "happy" ? "warning" : 
+                                            playlist.Mood.Name.ToLower() == "sad" ? "secondary" : 
+                                            playlist.Mood.Name.ToLower() == "energetic" ? "danger" : 
+                                            playlist.Mood.Name.ToLower() == "calm" ? "info" : 
+                                            playlist.Mood.Name.ToLower() == "romantic" ? "danger" : "primary")">
+                            @playlist.Mood.Name
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(playlist.Description))
+                        {
+                            <p class="card-text text-muted">@playlist.Description</p>
+                        }
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-music me-1"></i>@playlist.PlaylistSongs.Count songs
+                                <br>
+                                <i class="fas fa-calendar me-1"></i>Created @playlist.CreatedAt.ToString("MMM d, yyyy")
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="btn-group w-100" role="group">
+                            <a asp-action="Details" asp-route-id="@playlist.Id" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@playlist.Id" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-edit me-1"></i>Edit
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete(@playlist.Id, '@playlist.Name')">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="text-center py-5">
+        <div class="empty-state">
+            <i class="fas fa-list-music fa-3x text-muted mb-3"></i>
+            <h4>No playlists found</h4>
+            <p class="text-muted">
+                @if (!string.IsNullOrEmpty(Model.SearchTerm) || Model.FilterByMood.HasValue)
+                {
+                    <text>No playlists match your current filters.</text>
+                    <br>
+                    <a asp-action="Index" class="btn btn-outline-primary mt-2">Clear Filters</a>
+                }
+                else
+                {
+                    <text>Create your first playlist to get started!</text>
+                    <br>
+                    <a asp-action="Create" class="btn btn-primary mt-2">
+                        <i class="fas fa-plus me-1"></i>Create Playlist
+                    </a>
+                }
+            </p>
+        </div>
+    </div>
+}
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the playlist "<span id="playlistName"></span>"?</p>
+                <p class="text-muted small">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmDelete(playlistId, playlistName) {
+            document.getElementById('playlistName').textContent = playlistName;
+            document.getElementById('deleteForm').action = '/Playlist/Delete/' + playlistId;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+    </script>
+}
