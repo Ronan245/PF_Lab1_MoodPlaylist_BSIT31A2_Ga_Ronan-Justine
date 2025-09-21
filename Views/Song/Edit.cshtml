@@ -12,10 +12,26 @@
                 </h4>
             </div>
             <div class="card-body">
-                <form asp-action="Edit" method="post">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
                     <div asp-validation-summary="All" class="text-danger mb-3"></div>
                     
                     <input asp-for="Id" type="hidden" />
+                    
+                    <!-- Current Media Info -->
+                    @if (Model.HasLocalMedia)
+                    {
+                        <div class="alert alert-info mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>Current Media:</strong> Local @Model.CurrentMediaType file - @Model.CurrentFileName
+                        </div>
+                    }
+                    else if (!string.IsNullOrEmpty(Model.YouTubeUrl))
+                    {
+                        <div class="alert alert-info mb-3">
+                            <i class="fab fa-youtube text-danger me-1"></i>
+                            <strong>Current Media:</strong> YouTube URL
+                        </div>
+                    }
                     
                     <div class="row">
                         <div class="col-md-6">
@@ -58,6 +74,25 @@
                         <div class="form-text">
                             <i class="fab fa-youtube text-danger me-1"></i>
                             Optional: Add a YouTube link to this song for playback
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MediaFile" class="form-label">Upload New Media File</label>
+                        <input asp-for="MediaFile" type="file" class="form-control" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.avi,.mov,.mkv,.webm,.m4v">
+                        <span asp-validation-for="MediaFile" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-upload text-primary me-1"></i>
+                            Optional: Upload a new media file to replace existing media
+                            @if (ViewBag.SupportedFormats != null)
+                            {
+                                <text><br />Supported formats:</text>
+                                @foreach (var format in ViewBag.SupportedFormats as List<string>)
+                                {
+                                    <br /><small class="text-muted">@format</small>
+                                }
+                            }
+                            <br><small class="text-muted">Maximum file size: 100 MB</small>
                         </div>
                     </div>
 

@@ -11,6 +11,14 @@
             {
                 <i class="fab fa-youtube text-danger ms-2"></i>
             }
+            @if (Model.HasLocalMedia)
+            {
+                <i class="fas fa-file-@(Model.MediaType == "audio" ? "audio" : "video") text-success ms-2"></i>
+            }
+            @if (Model.RickRollVideoId != null)
+            {
+                <i class="fas fa-exclamation-triangle text-warning ms-2" title="No media source available - showing fallback"></i>
+            }
         </h2>
         <p class="text-muted h5">by @Model.Song.Artist</p>
         @if (!string.IsNullOrEmpty(Model.Song.Album))
@@ -34,19 +42,72 @@
 
 <div class="row">
     <!-- Song Info and Player -->
-    <div class="@(Model.YouTubeEmbedUrl != null ? "col-lg-8" : "col-12")">
-        @if (Model.YouTubeEmbedUrl != null)
+    <div class="@((Model.YouTubeEmbedUrl != null || Model.LocalMediaUrl != null) ? "col-lg-8" : "col-12")">
+        
+        <!-- Local Media Player -->
+        @if (Model.HasLocalMedia && !string.IsNullOrEmpty(Model.LocalMediaUrl))
         {
             <div class="card mb-4">
                 <div class="card-header">
                     <h5 class="mb-0">
-                        <i class="fab fa-youtube text-danger me-2"></i>Listen on YouTube
+                        <i class="fas fa-file-@(Model.MediaType == "audio" ? "audio" : "video") text-success me-2"></i>
+                        @(Model.MediaType == "audio" ? "Audio Player" : "Video Player")
                     </h5>
                 </div>
                 <div class="card-body p-0">
+                    @if (Model.MediaType == "audio")
+                    {
+                        <div class="p-3">
+                            <audio controls class="w-100" preload="metadata">
+                                <source src="@Model.LocalMediaUrl" type="audio/mpeg">
+                                <source src="@Model.LocalMediaUrl" type="audio/wav">
+                                <source src="@Model.LocalMediaUrl" type="audio/mp4">
+                                Your browser does not support the audio element.
+                            </audio>
+                        </div>
+                    }
+                    else if (Model.MediaType == "video")
+                    {
+                        <div class="ratio ratio-16x9">
+                            <video controls preload="metadata">
+                                <source src="@Model.LocalMediaUrl" type="video/mp4">
+                                <source src="@Model.LocalMediaUrl" type="video/webm">
+                                <source src="@Model.LocalMediaUrl" type="video/avi">
+                                Your browser does not support the video element.
+                            </video>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        
+        <!-- YouTube Player -->
+        @if (Model.YouTubeEmbedUrl != null && !Model.HasLocalMedia)
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        @if (Model.RickRollVideoId != null)
+                        {
+                            <text><i class="fas fa-exclamation-triangle text-warning me-2"></i>Fallback Media - No Valid Source Found</text>
+                        }
+                        else
+                        {
+                            <text><i class="fab fa-youtube text-danger me-2"></i>Listen on YouTube</text>
+                        }
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.RickRollVideoId != null)
+                    {
+                        <div class="alert alert-warning mb-3 mx-3 mt-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>Notice:</strong> No valid media source was found for this song. Showing fallback content.
+                        </div>
+                    }
                     <div class="ratio ratio-16x9">
                         <iframe src="@Model.YouTubeEmbedUrl" 
-                                title="YouTube video player" 
+                                title="@(Model.RickRollVideoId != null ? "Fallback video player" : "YouTube video player")" 
                                 frameborder="0" 
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                                 allowfullscreen>
@@ -89,6 +150,21 @@
                                 </a>
                             </p>
                         }
+                        @if (Model.HasLocalMedia)
+                        {
+                            <p>
+                                <strong>Media File:</strong> @Model.Song.FileName
+                                <span class="badge bg-@(Model.MediaType == "audio" ? "success" : "primary") ms-1">
+                                    @(Model.MediaType?.ToUpper())
+                                </span>
+                            </p>
+                            @if (Model.Song.FileSizeBytes.HasValue)
+                            {
+                                <p>
+                                    <strong>File Size:</strong> @((Model.Song.FileSizeBytes.Value / (1024.0 * 1024.0)).ToString("F2")) MB
+                                </p>
+                            }
+                        }
                     </div>
                 </div>
             </div>
@@ -96,7 +172,7 @@
     </div>
 
     <!-- Sidebar -->
-    <div class="@(Model.YouTubeEmbedUrl != null ? "col-lg-4" : "col-12")">
+    <div class="@((Model.YouTubeEmbedUrl != null || Model.LocalMediaUrl != null) ? "col-lg-4" : "col-12")">
         <!-- Moods -->
         @if (Model.Song.SongMoods.Any())
         {

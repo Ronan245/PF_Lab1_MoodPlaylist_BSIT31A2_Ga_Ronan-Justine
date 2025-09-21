@@ -26,6 +26,7 @@ builder.Services.AddScoped<IAuthService, SQLiteAuthService>();
 builder.Services.AddScoped<SongService>();
 builder.Services.AddScoped<PlaylistService>();
 builder.Services.AddScoped<MoodService>();
+builder.Services.AddScoped<MediaService>();
 
 // Add authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -23,6 +23,18 @@ namespace MoodPlaylistGenerator.Data.Entities
         [StringLength(500)]
         public string? YouTubeUrl { get; set; }
         
+        // Local media file properties
+        [StringLength(500)]
+        public string? LocalFilePath { get; set; }
+        
+        [StringLength(50)]
+        public string? MediaType { get; set; } // "audio", "video", or "youtube"
+        
+        [StringLength(100)]
+        public string? FileName { get; set; }
+        
+        public long? FileSizeBytes { get; set; }
+        
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         
         // Foreign key

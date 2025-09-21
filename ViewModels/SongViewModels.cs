@@ -24,6 +24,12 @@ namespace MoodPlaylistGenerator.ViewModels
         [Display(Name = "YouTube URL")]
         public string? YouTubeUrl { get; set; }
 
+        [Display(Name = "Upload Local Media File")]
+        public IFormFile? MediaFile { get; set; }
+
+        [Display(Name = "Media Source")]
+        public string MediaSource { get; set; } = "youtube"; // "youtube" or "local"
+
         [Required]
         [Display(Name = "Moods")]
         public List<int> SelectedMoodIds { get; set; } = new();
@@ -54,6 +60,17 @@ namespace MoodPlaylistGenerator.ViewModels
         [Display(Name = "YouTube URL")]
         public string? YouTubeUrl { get; set; }
 
+        [Display(Name = "Upload New Media File")]
+        public IFormFile? MediaFile { get; set; }
+
+        [Display(Name = "Media Source")]
+        public string MediaSource { get; set; } = "youtube"; // "youtube" or "local"
+
+        // Current media info (for display)
+        public string? CurrentMediaType { get; set; }
+        public string? CurrentFileName { get; set; }
+        public bool HasLocalMedia { get; set; }
+
         [Required]
         [Display(Name = "Moods")]
         public List<int> SelectedMoodIds { get; set; } = new();
@@ -74,5 +91,10 @@ namespace MoodPlaylistGenerator.ViewModels
         public Song Song { get; set; } = null!;
         public List<Playlist> UserPlaylists { get; set; } = new();
         public string? YouTubeEmbedUrl { get; set; }
+        public string? LocalMediaUrl { get; set; }
+        public bool HasLocalMedia { get; set; }
+        public bool HasYouTubeUrl { get; set; }
+        public string? MediaType { get; set; }
+        public string? RickRollVideoId { get; set; } = "dQw4w9WgXcQ"; // Rick Roll video ID as fallback
     }
 }

@@ -12,12 +12,14 @@ namespace MoodPlaylistGenerator.Controllers
         private readonly SongService _songService;
         private readonly MoodService _moodService;
         private readonly PlaylistService _playlistService;
+        private readonly MediaService _mediaService;
 
-        public SongController(SongService songService, MoodService moodService, PlaylistService playlistService)
+        public SongController(SongService songService, MoodService moodService, PlaylistService playlistService, MediaService mediaService)
         {
             _songService = songService;
             _moodService = moodService;
             _playlistService = playlistService;
+            _mediaService = mediaService;
         }
 
         private int GetCurrentUserId()
@@ -65,8 +67,13 @@ namespace MoodPlaylistGenerator.Controllers
 
             var userPlaylists = await _playlistService.GetUserPlaylistsAsync(userId);
             string? youTubeEmbedUrl = null;
+            string? localMediaUrl = null;
+            bool hasValidMedia = _songService.HasValidMediaSource(song);
+            bool hasLocalMedia = !string.IsNullOrEmpty(song.LocalFilePath) && _mediaService.MediaFileExists(song.LocalFilePath);
+            bool hasYouTubeUrl = !string.IsNullOrEmpty(song.YouTubeUrl);
 
-            if (!string.IsNullOrWhiteSpace(song.YouTubeUrl))
+            // Handle YouTube URL
+            if (hasYouTubeUrl)
             {
                 var videoId = await _songService.ExtractVideoIdFromUrl(song.YouTubeUrl);
                 if (!string.IsNullOrEmpty(videoId))
@@ -75,11 +82,29 @@ namespace MoodPlaylistGenerator.Controllers
                 }
             }
 
+            // Handle local media file
+            if (hasLocalMedia)
+            {
+                localMediaUrl = $"/{song.LocalFilePath}";
+            }
+
+            // If no valid media source, prepare Rick Roll fallback
+            if (!hasValidMedia)
+            {
+                var rickRollVideoId = _songService.GetRickRollFallbackVideoId();
+                youTubeEmbedUrl = $"https://www.youtube.com/embed/{rickRollVideoId}";
+            }
+
             var viewModel = new SongDetailsViewModel
             {
                 Song = song,
                 UserPlaylists = userPlaylists,
-                YouTubeEmbedUrl = youTubeEmbedUrl
+                YouTubeEmbedUrl = youTubeEmbedUrl,
+                LocalMediaUrl = localMediaUrl,
+                HasLocalMedia = hasLocalMedia,
+                HasYouTubeUrl = hasYouTubeUrl,
+                MediaType = song.MediaType,
+                RickRollVideoId = !hasValidMedia ? _songService.GetRickRollFallbackVideoId() : null
             };
 
             return View(viewModel);
@@ -94,6 +119,8 @@ namespace MoodPlaylistGenerator.Controllers
                 AvailableMoods = moods
             };
 
+            ViewBag.SupportedFormats = _songService.GetSupportedMediaFormats();
+
             return View(viewModel);
         }
 
@@ -103,6 +130,17 @@ namespace MoodPlaylistGenerator.Controllers
         {
             if (ModelState.IsValid)
             {
+                // Validate that either YouTube URL or media file is provided
+                if (model.MediaSource == "youtube" && string.IsNullOrWhiteSpace(model.YouTubeUrl))
+                {
+                    ModelState.AddModelError(nameof(model.YouTubeUrl), "YouTube URL is required when YouTube is selected as media source.");
+                }
+                else if (model.MediaSource == "local" && (model.MediaFile == null || model.MediaFile.Length == 0))
+                {
+                    ModelState.AddModelError(nameof(model.MediaFile), "Media file is required when local media is selected as source.");
+                }
+
+                // Validate YouTube URL if provided
                 if (!string.IsNullOrWhiteSpace(model.YouTubeUrl))
                 {
                     var isValidUrl = await _songService.IsValidYouTubeUrl(model.YouTubeUrl);
@@ -112,17 +150,43 @@ namespace MoodPlaylistGenerator.Controllers
                     }
                 }
 
+                // Validate media file if provided
+                if (model.MediaFile != null)
+                {
+                    if (!_mediaService.IsValidMediaFile(model.MediaFile, out var mediaType, out var errorMessage))
+                    {
+                        ModelState.AddModelError(nameof(model.MediaFile), errorMessage);
+                    }
+                }
+
                 if (ModelState.IsValid)
                 {
                     var userId = GetCurrentUserId();
-                    var song = await _songService.CreateSongAsync(model.Title, model.Artist, model.Album, model.Year, model.YouTubeUrl, userId, model.SelectedMoodIds);
                     
-                    TempData["Success"] = "Song created successfully!";
-                    return RedirectToAction(nameof(Details), new { id = song.Id });
+                    try
+                    {
+                        var song = await _songService.CreateSongWithMediaAsync(
+                            model.Title, 
+                            model.Artist, 
+                            model.Album, 
+                            model.Year, 
+                            model.MediaSource == "youtube" ? model.YouTubeUrl : null,
+                            model.MediaSource == "local" ? model.MediaFile : null,
+                            userId, 
+                            model.SelectedMoodIds);
+                        
+                        TempData["Success"] = "Song created successfully!";
+                        return RedirectToAction(nameof(Details), new { id = song.Id });
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        ModelState.AddModelError("", ex.Message);
+                    }
                 }
             }
 
             model.AvailableMoods = await _moodService.GetAllMoodsAsync();
+            ViewBag.SupportedFormats = _songService.GetSupportedMediaFormats();
             return View(model);
         }
 
@@ -146,8 +210,14 @@ namespace MoodPlaylistGenerator.Controllers
                 Year = song.Year,
                 YouTubeUrl = song.YouTubeUrl,
                 SelectedMoodIds = selectedMoodIds,
-                AvailableMoods = moods
+                AvailableMoods = moods,
+                MediaSource = !string.IsNullOrEmpty(song.LocalFilePath) ? "local" : "youtube",
+                CurrentMediaType = song.MediaType,
+                CurrentFileName = song.FileName,
+                HasLocalMedia = !string.IsNullOrEmpty(song.LocalFilePath)
             };
+
+            ViewBag.SupportedFormats = _songService.GetSupportedMediaFormats();
 
             return View(viewModel);
         }
@@ -158,6 +228,7 @@ namespace MoodPlaylistGenerator.Controllers
         {
             if (ModelState.IsValid)
             {
+                // Validate YouTube URL if provided
                 if (!string.IsNullOrWhiteSpace(model.YouTubeUrl))
                 {
                     var isValidUrl = await _songService.IsValidYouTubeUrl(model.YouTubeUrl);
@@ -167,22 +238,53 @@ namespace MoodPlaylistGenerator.Controllers
                     }
                 }
 
+                // Validate media file if provided
+                if (model.MediaFile != null)
+                {
+                    if (!_mediaService.IsValidMediaFile(model.MediaFile, out var mediaType, out var errorMessage))
+                    {
+                        ModelState.AddModelError(nameof(model.MediaFile), errorMessage);
+                    }
+                }
+
                 if (ModelState.IsValid)
                 {
                     var userId = GetCurrentUserId();
-                    var success = await _songService.UpdateSongAsync(model.Id, userId, model.Title, model.Artist, model.Album, model.Year, model.YouTubeUrl, model.SelectedMoodIds);
-
-                    if (success)
+                    
+                    try
                     {
-                        TempData["Success"] = "Song updated successfully!";
-                        return RedirectToAction(nameof(Details), new { id = model.Id });
-                    }
+                        bool success;
+                        
+                        if (model.MediaFile != null)
+                        {
+                            success = await _songService.UpdateSongWithMediaAsync(
+                                model.Id, userId, model.Title, model.Artist, model.Album, 
+                                model.Year, model.YouTubeUrl, model.MediaFile, model.SelectedMoodIds);
+                        }
+                        else
+                        {
+                            success = await _songService.UpdateSongAsync(
+                                model.Id, userId, model.Title, model.Artist, model.Album, 
+                                model.Year, model.YouTubeUrl, model.SelectedMoodIds);
+                        }
 
-                    ModelState.AddModelError("", "Failed to update song.");
+                        if (success)
+                        {
+                            TempData["Success"] = "Song updated successfully!";
+                            return RedirectToAction(nameof(Details), new { id = model.Id });
+                        }
+
+                        ModelState.AddModelError("", "Failed to update song.");
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        ModelState.AddModelError("", ex.Message);
+                    }
                 }
             }
 
             model.AvailableMoods = await _moodService.GetAllMoodsAsync();
+            ViewBag.SupportedFormats = _songService.GetSupportedMediaFormats();
             return View(model);
         }
 
@@ -191,7 +293,7 @@ namespace MoodPlaylistGenerator.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             var userId = GetCurrentUserId();
-            var success = await _songService.DeleteSongAsync(id, userId);
+            var success = await _songService.DeleteSongWithMediaAsync(id, userId);
 
             if (success)
             {

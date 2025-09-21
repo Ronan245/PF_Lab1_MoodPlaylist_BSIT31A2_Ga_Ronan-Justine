@@ -12,8 +12,25 @@
                 </h4>
             </div>
             <div class="card-body">
-                <form asp-action="Create" method="post">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
                     <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    
+                    <!-- Media Source Selection -->
+                    <div class="mb-4">
+                        <label class="form-label">Media Source *</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="MediaSource" value="youtube" id="mediaSourceYoutube" checked>
+                            <label class="form-check-label" for="mediaSourceYoutube">
+                                <i class="fab fa-youtube text-danger me-1"></i>YouTube URL
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="MediaSource" value="local" id="mediaSourceLocal">
+                            <label class="form-check-label" for="mediaSourceLocal">
+                                <i class="fas fa-upload text-primary me-1"></i>Upload Local Media File
+                            </label>
+                        </div>
+                    </div>
                     
                     <div class="row">
                         <div class="col-md-6">
@@ -49,13 +66,33 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="YouTubeUrl" class="form-label">YouTube URL</label>
+                    <!-- YouTube URL Section -->
+                    <div class="mb-3" id="youtubeSection">
+                        <label asp-for="YouTubeUrl" class="form-label">YouTube URL *</label>
                         <input asp-for="YouTubeUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
                         <span asp-validation-for="YouTubeUrl" class="text-danger"></span>
                         <div class="form-text">
                             <i class="fab fa-youtube text-danger me-1"></i>
-                            Optional: Add a YouTube link to this song for playback
+                            Add a YouTube link for this song
+                        </div>
+                    </div>
+
+                    <!-- Local Media Upload Section -->
+                    <div class="mb-3" id="mediaFileSection" style="display: none;">
+                        <label asp-for="MediaFile" class="form-label">Upload Media File *</label>
+                        <input asp-for="MediaFile" type="file" class="form-control" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.avi,.mov,.mkv,.webm,.m4v">
+                        <span asp-validation-for="MediaFile" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle text-info me-1"></i>
+                            Supported formats: 
+                            @if (ViewBag.SupportedFormats != null)
+                            {
+                                @foreach (var format in ViewBag.SupportedFormats as List<string>)
+                                {
+                                    <br><small class="text-muted">@format</small>
+                                }
+                            }
+                            <br><small class="text-muted">Maximum file size: 100 MB</small>
                         </div>
                     </div>
 
@@ -97,21 +134,79 @@
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     
     <script>
-        // YouTube URL validation feedback
-        document.getElementById('YouTubeUrl').addEventListener('input', function() {
-            const url = this.value;
-            const feedback = document.getElementById('youtube-feedback');
+        // Media source toggling
+        document.addEventListener('DOMContentLoaded', function() {
+            const youtubeRadio = document.getElementById('mediaSourceYoutube');
+            const localRadio = document.getElementById('mediaSourceLocal');
+            const youtubeSection = document.getElementById('youtubeSection');
+            const mediaFileSection = document.getElementById('mediaFileSection');
             
-            if (url && url.trim() !== '') {
-                if (url.includes('youtube.com/watch?v=') || url.includes('youtu.be/')) {
-                    this.classList.remove('is-invalid');
-                    this.classList.add('is-valid');
-                } else {
-                    this.classList.remove('is-valid');
-                    this.classList.add('is-invalid');
+            function toggleMediaSections() {
+                if (youtubeRadio.checked) {
+                    youtubeSection.style.display = 'block';
+                    mediaFileSection.style.display = 'none';
+                    document.getElementById('YouTubeUrl').required = true;
+                    document.getElementById('MediaFile').required = false;
+                } else if (localRadio.checked) {
+                    youtubeSection.style.display = 'none';
+                    mediaFileSection.style.display = 'block';
+                    document.getElementById('YouTubeUrl').required = false;
+                    document.getElementById('MediaFile').required = true;
                 }
-            } else {
-                this.classList.remove('is-valid', 'is-invalid');
+            }
+            
+            youtubeRadio.addEventListener('change', toggleMediaSections);
+            localRadio.addEventListener('change', toggleMediaSections);
+            
+            // Initialize
+            toggleMediaSections();
+        });
+
+        // YouTube URL validation feedback
+        document.addEventListener('DOMContentLoaded', function() {
+            const youtubeInput = document.getElementById('YouTubeUrl');
+            if (youtubeInput) {
+                youtubeInput.addEventListener('input', function() {
+                    const url = this.value;
+                    
+                    if (url && url.trim() !== '') {
+                        if (url.includes('youtube.com/watch?v=') || url.includes('youtu.be/')) {
+                            this.classList.remove('is-invalid');
+                            this.classList.add('is-valid');
+                        } else {
+                            this.classList.remove('is-valid');
+                            this.classList.add('is-invalid');
+                        }
+                    } else {
+                        this.classList.remove('is-valid', 'is-invalid');
+                    }
+                });
+            }
+        });
+
+        // File upload feedback
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('MediaFile');
+            if (fileInput) {
+                fileInput.addEventListener('change', function() {
+                    const file = this.files[0];
+                    if (file) {
+                        const validExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.mp4', '.avi', '.mov', '.mkv', '.webm', '.m4v'];
+                        const fileExt = '.' + file.name.split('.').pop().toLowerCase();
+                        const maxSize = 100 * 1024 * 1024; // 100 MB
+                        
+                        if (!validExtensions.includes(fileExt)) {
+                            this.classList.add('is-invalid');
+                            this.classList.remove('is-valid');
+                        } else if (file.size > maxSize) {
+                            this.classList.add('is-invalid');
+                            this.classList.remove('is-valid');
+                        } else {
+                            this.classList.add('is-valid');
+                            this.classList.remove('is-invalid');
+                        }
+                    }
+                });
             }
         });
     </script>
